@@ -30,15 +30,24 @@ export default function HomeExperience() {
   const [activeAnimatedLine, setActiveAnimatedLine] = useState(0);
   const [progress, setProgress] = useState(0);
   const [wizardName, setWizardName] = useState<string | null>(null);
+  const [apiError, setApiError] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     fetch(`${API_URL}/api/name`, { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { name?: string } | null) => {
-        if (data?.name) setWizardName(data.name);
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`API returned ${res.status}`);
+        return (await res.json()) as { name?: string };
       })
-      .catch(() => {});
+      .then((data) => {
+        if (data.name) setWizardName(data.name);
+        else setApiError("The API response did not include a name.");
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setApiError("Could not load the wizard name from the API.");
+        console.error("Failed to load /api/name:", error);
+      });
     return () => controller.abort();
   }, []);
 
@@ -156,7 +165,9 @@ export default function HomeExperience() {
         unoptimized
         priority
       />
-      {wizardName && <p className={styles.wizardName}>{wizardName}</p>}
+      <p className={styles.wizardName} aria-live="polite">
+        {wizardName ?? apiError ?? "Loading wizard name…"}
+      </p>
     </main>
   );
 }

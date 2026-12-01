@@ -21,6 +21,10 @@ Build command:   npm run build
 Build directory: out
 ```
 
+Set the `NEXT_PUBLIC_API_URL` build environment variable to
+`https://api.client.akiki.tech` in the Cloudflare Pages project. This value is
+embedded into the static site during the build.
+
 When using a Workers Build deployment, configure:
 
 ```bash
